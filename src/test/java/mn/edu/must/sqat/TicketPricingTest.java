@@ -114,9 +114,46 @@ class TicketPricingTest {
         assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
     }
 
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) exception")
+    @DisplayName("finalPrice: хүчингүй нас ба groupSize бүх хослолд татгалзана (T20, T21)")
+    @CsvSource({
+        "-1, false, 1",
+        "121, false, 1",
+        "121, true, 10",
+        "30, true, 0",
+        "30, false, -1"
+    })
+    void finalPriceInvalidInputThrows(int age, boolean weekend, int groupSize) {
+        assertThrows(IllegalArgumentException.class,
+                () -> tp.finalPrice(age, weekend, groupSize));
+    }
+
+    // ---------------- Шинж чанарын тестүүд: хүчинтэй бүх нас (0-120), бүлэг 1-20 ----------------
+
     @Test
-    @DisplayName("finalPrice: хүчингүй насыг basePrice-аар дамжуулан татгалзана (T21)")
-    void finalPriceInvalidAgeThrows() {
-        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(-1, false, 1));
+    @DisplayName("Шинж: үнэ хэзээ ч сөрөг биш, бүлгийн хөнгөлөлт үнийг өсгөхгүй")
+    void groupPriceNeverNegativeNorAboveSinglePrice() {
+        for (int age = 0; age <= 120; age++) {
+            for (int groupSize = 1; groupSize <= 20; groupSize++) {
+                int weekday = tp.finalPrice(age, false, groupSize);
+                int weekend = tp.finalPrice(age, true, groupSize);
+                String input = "age=" + age + ", groupSize=" + groupSize;
+                assertTrue(weekday >= 0 && weekend >= 0, input);
+                assertTrue(weekday <= tp.finalPrice(age, false, 1), input);
+                assertTrue(weekend <= tp.finalPrice(age, true, 1), input);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Шинж: амралтын өдрийн үнэ ажлын өдрийнхөөс яг 20% их")
+    void weekendPriceIsExactlyTwentyPercentHigher() {
+        for (int age = 0; age <= 120; age++) {
+            for (int groupSize = 1; groupSize <= 20; groupSize++) {
+                assertEquals(tp.finalPrice(age, false, groupSize) * 120 / 100,
+                        tp.finalPrice(age, true, groupSize),
+                        "age=" + age + ", groupSize=" + groupSize);
+            }
+        }
     }
 }
